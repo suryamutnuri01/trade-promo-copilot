@@ -7,7 +7,7 @@
 # MAGIC %md
 # MAGIC # 02 · Promotion Lift Model — MLflow Training
 # MAGIC
-# MAGIC Reads from `main.trade_promo.gold_promotion_history` and trains two models:
+# MAGIC Reads from `workspace.trade_promo.gold_promotion_history` and trains two models:
 # MAGIC - **Lift model** → predicts incremental volume lift % for a new scenario
 # MAGIC - **Cannibalization model** → predicts companion SKU volume loss %
 # MAGIC
@@ -37,9 +37,9 @@ mlflow.set_registry_uri("databricks-uc")
 
 # COMMAND ----------
 
-raw       = spark.table("main.trade_promo.gold_promotion_history").toPandas()
-accounts  = spark.table("main.trade_promo.silver_accounts").toPandas()
-skus      = spark.table("main.trade_promo.silver_skus").toPandas()
+raw       = spark.table("workspace.trade_promo.gold_promotion_history").toPandas()
+accounts  = spark.table("workspace.trade_promo.silver_accounts").toPandas()
+skus      = spark.table("workspace.trade_promo.silver_skus").toPandas()
 
 raw = raw.merge(accounts[["account_id", "size_index"]], on="account_id", how="left")
 raw = raw.merge(skus[["sku_id", "pack_size_ml", "pack_type"]], on="sku_id", how="left")
@@ -168,10 +168,10 @@ print(f"  Verdict: {'GO' if roi > 0.15 else 'CONDITIONAL' if roi > -0.1 else 'NO
 # MAGIC 1. Left sidebar → **Genie**
 # MAGIC 2. **New Genie Space** → name it "Trade Promo Co-pilot"
 # MAGIC 3. Add these tables:
-# MAGIC    - `main.trade_promo.gold_promotion_history`
-# MAGIC    - `main.trade_promo.gold_account_baselines`
-# MAGIC    - `main.trade_promo.silver_skus`
-# MAGIC    - `main.trade_promo.silver_accounts`
+# MAGIC    - `workspace.trade_promo.gold_promotion_history`
+# MAGIC    - `workspace.trade_promo.gold_account_baselines`
+# MAGIC    - `workspace.trade_promo.silver_skus`
+# MAGIC    - `workspace.trade_promo.silver_accounts`
 # MAGIC 4. Paste the instructions from the README into the "General instructions" box
 # MAGIC 5. Add the sample questions below as "Suggested questions"
 

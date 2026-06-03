@@ -1,7 +1,7 @@
 # Databricks notebook source
 # Trade Promotion Co-pilot · Notebook 1/2 · Synthetic Data → Unity Catalog Delta Tables
 # Requires: Unity Catalog enabled workspace (default on all new Databricks workspaces)
-# Catalog: main   Schema: trade_promo
+# Catalog: workspace   Schema: trade_promo
 
 # COMMAND ----------
 
@@ -9,13 +9,13 @@
 # MAGIC # 01 · Synthetic Trade Promo Data → Unity Catalog Delta Lake
 # MAGIC
 # MAGIC **What this notebook does:**
-# MAGIC 1. Creates schema `main.trade_promo` in Unity Catalog
+# MAGIC 1. Creates schema `workspace.trade_promo` in Unity Catalog
 # MAGIC 2. Generates 2 years of realistic synthetic UK beverages trade promo data
 # MAGIC 3. Writes four Delta tables:
-# MAGIC    - `main.trade_promo.silver_skus` — 10-SKU product catalogue
-# MAGIC    - `main.trade_promo.silver_accounts` — 8 UK retail accounts
-# MAGIC    - `main.trade_promo.gold_promotion_history` — 480 historical events with ROI
-# MAGIC    - `main.trade_promo.gold_account_baselines` — weekly baseline units per SKU × account
+# MAGIC    - `workspace.trade_promo.silver_skus` — 10-SKU product catalogue
+# MAGIC    - `workspace.trade_promo.silver_accounts` — 8 UK retail accounts
+# MAGIC    - `workspace.trade_promo.gold_promotion_history` — 480 historical events with ROI
+# MAGIC    - `workspace.trade_promo.gold_account_baselines` — weekly baseline units per SKU × account
 # MAGIC
 # MAGIC These tables power both the Genie Space and the Streamlit app.
 
@@ -25,10 +25,10 @@
 
 # COMMAND ----------
 
-spark.sql("CREATE SCHEMA IF NOT EXISTS main.trade_promo")
-spark.sql("USE CATALOG main")
+spark.sql("CREATE SCHEMA IF NOT EXISTS workspace.trade_promo")
+spark.sql("USE CATALOG workspace")
 spark.sql("USE SCHEMA trade_promo")
-print("✅ Using main.trade_promo")
+print("✅ Using workspace.trade_promo")
 
 # COMMAND ----------
 
@@ -71,8 +71,8 @@ sku_schema = StructType([
 skus_df = spark.createDataFrame(products_data, schema=sku_schema)
 skus_df = skus_df.withColumn("margin_pct", F.round((F.col("rrp") - F.col("cost")) / F.col("rrp") * 100, 1))
 
-skus_df.write.format("delta").mode("overwrite").option("overwriteSchema","true").saveAsTable("main.trade_promo.silver_skus")
-print(f"✅ main.trade_promo.silver_skus — {skus_df.count()} rows")
+skus_df.write.format("delta").mode("overwrite").option("overwriteSchema","true").saveAsTable("workspace.trade_promo.silver_skus")
+print(f"✅ workspace.trade_promo.silver_skus — {skus_df.count()} rows")
 
 # COMMAND ----------
 
@@ -101,8 +101,8 @@ acc_schema = StructType([
 ])
 
 accounts_df = spark.createDataFrame(accounts_data, schema=acc_schema)
-accounts_df.write.format("delta").mode("overwrite").option("overwriteSchema","true").saveAsTable("main.trade_promo.silver_accounts")
-print(f"✅ main.trade_promo.silver_accounts — {accounts_df.count()} rows")
+accounts_df.write.format("delta").mode("overwrite").option("overwriteSchema","true").saveAsTable("workspace.trade_promo.silver_accounts")
+print(f"✅ workspace.trade_promo.silver_accounts — {accounts_df.count()} rows")
 
 # COMMAND ----------
 
@@ -256,9 +256,9 @@ promos_df = (spark.createDataFrame(rows, schema=promo_schema)
     .mode("overwrite")
     .option("overwriteSchema", "true")
     .partitionBy("year", "account_id")
-    .saveAsTable("main.trade_promo.gold_promotion_history"))
+    .saveAsTable("workspace.trade_promo.gold_promotion_history"))
 
-print(f"✅ main.trade_promo.gold_promotion_history — {promos_df.count()} events")
+print(f"✅ workspace.trade_promo.gold_promotion_history — {promos_df.count()} events")
 
 # COMMAND ----------
 
@@ -283,8 +283,8 @@ bl_schema = StructType([
 ])
 
 bl_df = spark.createDataFrame(baseline_rows, schema=bl_schema)
-bl_df.write.format("delta").mode("overwrite").option("overwriteSchema","true").saveAsTable("main.trade_promo.gold_account_baselines")
-print(f"✅ main.trade_promo.gold_account_baselines — {bl_df.count()} rows")
+bl_df.write.format("delta").mode("overwrite").option("overwriteSchema","true").saveAsTable("workspace.trade_promo.gold_account_baselines")
+print(f"✅ workspace.trade_promo.gold_account_baselines — {bl_df.count()} rows")
 
 # COMMAND ----------
 
@@ -301,7 +301,7 @@ SELECT
   ROUND(SUM(CASE WHEN roi_pct > 0 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) AS pct_roi_positive,
   COUNT(DISTINCT account_name)                                                AS accounts,
   COUNT(DISTINCT sku_name)                                                    AS skus
-FROM main.trade_promo.gold_promotion_history
+FROM workspace.trade_promo.gold_promotion_history
 GROUP BY year
 ORDER BY year
 """))
@@ -313,10 +313,10 @@ ORDER BY year
 # MAGIC
 # MAGIC | Table | Rows | Use |
 # MAGIC |---|---|---|
-# MAGIC | `main.trade_promo.silver_skus` | 10 | SKU catalogue |
-# MAGIC | `main.trade_promo.silver_accounts` | 8 | Account master |
-# MAGIC | `main.trade_promo.gold_promotion_history` | ~480 | Genie + ML training |
-# MAGIC | `main.trade_promo.gold_account_baselines` | 80 | Scenario baseline |
+# MAGIC | `workspace.trade_promo.silver_skus` | 10 | SKU catalogue |
+# MAGIC | `workspace.trade_promo.silver_accounts` | 8 | Account master |
+# MAGIC | `workspace.trade_promo.gold_promotion_history` | ~480 | Genie + ML training |
+# MAGIC | `workspace.trade_promo.gold_account_baselines` | 80 | Scenario baseline |
 # MAGIC
 # MAGIC **Run notebook 02 → train the lift model in MLflow**
 # MAGIC **Then set up your Genie Space → point it at `gold_promotion_history`**
